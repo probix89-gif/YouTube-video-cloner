@@ -1,0 +1,564 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: DubAI Vocal Synth Suite API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: jobs
+    description: Transcription job operations
+  - name: settings
+    description: API settings operations
+  - name: ai
+    description: AI operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get current API settings
+      responses:
+        "200":
+          description: Settings object
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiSettings"
+    post:
+      operationId: saveSettings
+      tags: [settings]
+      summary: Save API settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiSettingsInput"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [jobs]
+      summary: Get aggregate job statistics
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiStats"
+
+  /jobs:
+    get:
+      operationId: listJobs
+      tags: [jobs]
+      summary: List all jobs
+      responses:
+        "200":
+          description: Job list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Job"
+    post:
+      operationId: createJob
+      tags: [jobs]
+      summary: Create a new transcription job
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobInput"
+      responses:
+        "200":
+          description: Job created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobCreated"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /jobs/{id}:
+    get:
+      operationId: getJob
+      tags: [jobs]
+      summary: Get a single job by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteJob
+      tags: [jobs]
+      summary: Delete a job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /jobs/{id}/cancel:
+    post:
+      operationId: cancelJob
+      tags: [jobs]
+      summary: Cancel a job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Cannot cancel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /jobs/{id}/edit:
+    post:
+      operationId: editJobTranscript
+      tags: [jobs]
+      summary: Save edited transcript for a job
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranscriptEdit"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /jobs/{id}/generate-scenes:
+    post:
+      operationId: generateScenes
+      tags: [jobs]
+      summary: Generate AI video scenes from transcript
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Scenes generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /jobs/{id}/scenes/{sceneId}/generate-image:
+    post:
+      operationId: generateSceneImage
+      tags: [jobs]
+      summary: Generate an AI image for a scene
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: sceneId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Image generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /jobs/{id}/scenes/{sceneId}/update:
+    post:
+      operationId: updateScene
+      tags: [jobs]
+      summary: Update scene data (e.g. audio URL)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: sceneId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SceneUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /ai/process-transcript:
+    post:
+      operationId: processTranscript
+      tags: [ai]
+      summary: Process transcript with AI (summarize, translate, rewrite, correct, custom)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranscriptProcessInput"
+      responses:
+        "200":
+          description: Processed result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranscriptProcessResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /ai/tts:
+    post:
+      operationId: generateSpeech
+      tags: [ai]
+      summary: Generate AI speech from text
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TtsInput"
+      responses:
+        "200":
+          description: Audio generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TtsResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    ApiSettings:
+      type: object
+      properties:
+        openaiKey:
+          type: string
+        geminiKey:
+          type: string
+        elevenlabsKey:
+          type: string
+        voiceProvider:
+          type: string
+          enum: [gemini, openai, elevenlabs]
+        selectedVoice:
+          type: string
+        voiceSpeed:
+          type: number
+        voicePitch:
+          type: number
+      required: [voiceProvider, selectedVoice, voiceSpeed, voicePitch]
+
+    ApiSettingsInput:
+      type: object
+      properties:
+        openaiKey:
+          type: string
+        geminiKey:
+          type: string
+        elevenlabsKey:
+          type: string
+        voiceProvider:
+          type: string
+          enum: [gemini, openai, elevenlabs]
+        selectedVoice:
+          type: string
+        voiceSpeed:
+          type: number
+        voicePitch:
+          type: number
+
+    ApiStats:
+      type: object
+      properties:
+        jobsCount:
+          type: integer
+        completedCount:
+          type: integer
+        failedCount:
+          type: integer
+        totalAudioSeconds:
+          type: integer
+      required: [jobsCount, completedCount, failedCount, totalAudioSeconds]
+
+    Scene:
+      type: object
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        imagePrompt:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        audioUrl:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [pending, generating_image, generating_audio, completed, error]
+      required: [id, text, imagePrompt, status]
+
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum: [youtube, upload]
+        url:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [queued, processing, transcribing, completed, failed, cancelled]
+        progress:
+          type: integer
+        error:
+          type: ["string", "null"]
+        transcript:
+          type: ["string", "null"]
+        editedTranscript:
+          type: ["string", "null"]
+        audioUrl:
+          type: ["string", "null"]
+        thumbnailUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        duration:
+          type: ["string", "null"]
+        voice:
+          type: ["string", "null"]
+        speed:
+          type: ["number", "null"]
+        pitch:
+          type: ["number", "null"]
+        scenes:
+          type: ["array", "null"]
+          items:
+            $ref: "#/components/schemas/Scene"
+      required: [id, name, type, status, progress, createdAt]
+
+    JobInput:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [youtube, upload]
+        url:
+          type: string
+        fileName:
+          type: string
+        fileMimeType:
+          type: string
+        fileDataBase64:
+          type: string
+      required: [type]
+
+    JobCreated:
+      type: object
+      properties:
+        success:
+          type: boolean
+        jobId:
+          type: string
+      required: [success, jobId]
+
+    TranscriptEdit:
+      type: object
+      properties:
+        editedTranscript:
+          type: string
+      required: [editedTranscript]
+
+    SceneUpdate:
+      type: object
+      properties:
+        audioUrl:
+          type: string
+        imageUrl:
+          type: string
+        status:
+          type: string
+
+    TranscriptProcessInput:
+      type: object
+      properties:
+        jobId:
+          type: string
+        action:
+          type: string
+          enum: [summarize, translate, rewrite, correct, custom]
+        text:
+          type: string
+        customPrompt:
+          type: string
+        targetLanguage:
+          type: string
+      required: [action, text]
+
+    TranscriptProcessResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        result:
+          type: string
+      required: [success, result]
+
+    TtsInput:
+      type: object
+      properties:
+        jobId:
+          type: string
+        text:
+          type: string
+        provider:
+          type: string
+          enum: [gemini, openai, elevenlabs]
+        voiceName:
+          type: string
+        speed:
+          type: number
+        pitch:
+          type: number
+      required: [text]
+
+    TtsResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        audioUrl:
+          type: string
+      required: [success, audioUrl]
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
